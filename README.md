@@ -4,72 +4,46 @@
 
 <h1 align="center">NIVO</h1>
 
-<p align="center">Your Windows desktop, with a companion.<br />A floating dock, a smart island, and AI help for everyday tasks.</p>
+<p align="center">Ask about what’s on your Windows screen, in English or Arabic.<br />
+Use the floating island to translate a selection, summarize copied text, or ask a follow-up.</p>
 
-<p align="center">
-  <a href="https://github.com/Ziadtareks/NIVO/releases/latest/download/NIVO.exe"><strong>Download for Windows</strong></a>
-  &nbsp; · &nbsp;
-  <a href="https://github.com/Ziadtareks/NIVO/releases/latest">Latest release</a>
-</p>
+<p align="center"><strong><a href="https://github.com/Ziadtareks/NIVO/releases/latest/download/NIVO.exe">Download NIVO for Windows x64</a></strong> · <a href="https://github.com/Ziadtareks/NIVO/releases/latest">Release notes</a></p>
 
-<p align="center">One EXE · No build tools · .NET included · English &amp; Arabic</p>
+<p align="center">Windows 10 (version 2004 or newer) and Windows 11 · Single EXE with .NET included<br />
+AI features require a supported provider runtime installed on your PC.</p>
 
-![NIVO's main assistant window in the Frost theme](docs/images/assistant.png)
+![NIVO in Screen mode answering an Arabic question about a Windows File in Use message](docs/images/assistant.png)
 
-## Meet your desktop companion
+*Example conversation in the NIVO interface. A user asks why Windows won’t rename an open file.*
 
-Keep your apps close, ask about what's on your screen, and turn ideas into documents without leaving your desktop.
+## Ask your first question
 
-- **A calmer desktop.** Animated dock, focus profiles, seven themes, and OLED black. Hides during fullscreen apps and recognized games.
-- **Help in context.** AI chat, screen questions, clipboard summaries, translations, and rewrites.
-- **Your choice of AI.** OpenCode models, connected Codex/ChatGPT and Antigravity/Google accounts, and optional speech APIs.
-- **Everyday work.** Local memory, routines, document creation, and PDF-to-Word conversion. Optional video and Office conversions use compatible installed tools.
-- **You stay in control.** Review proposed Windows commands before they run.
+1. Download **NIVO.exe**, keep it in a permanent folder, and double-click to open it.
+2. Open **Settings → AI & accounts**. Choose an OpenCode model or connect a supported Codex/ChatGPT or Antigravity/Google account and select a model. Save your preferences.
+3. Choose **Understand my screen**, review the capture, then send your question. To translate just one area, choose **Crop & translate screen**.
 
-## Take a look
+## The desktop island
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>OLED black</strong><br />A pure-black theme for your conversations.<br /><br />
-      <img src="docs/images/oled.png" alt="NIVO conversation in the OLED black theme" width="550" />
-    </td>
-    <td width="50%" valign="top">
-      <strong>The island</strong><br />Talk, screen questions, and clipboard actions in reach.<br /><br />
-      <img src="docs/images/island.png" alt="NIVO's expanded island with its quick actions" width="550" />
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Make it yours</strong><br />Choose a theme and adjust motion to your taste.<br /><br />
-      <img src="docs/images/themes.png" alt="NIVO's seven themes and motion preferences" width="550" />
-    </td>
-    <td width="50%" valign="top">
-      <strong>Ready when Windows starts</strong><br />Turn automatic startup on or off in Settings.<br /><br />
-      <img src="docs/images/startup.png" alt="The Start NIVO with Windows option in Desktop settings" width="550" />
-    </td>
-  </tr>
-</table>
+<img src="docs/images/island.png" alt="Expanded NIVO island with shortcuts for Talk, screen questions, and clipboard actions" width="430" />
 
-<sub>Current app interface, shown with sample data.</sub>
+Open the island while you work to ask about your screen or use the clipboard. The floating dock keeps apps within reach and hides during fullscreen apps and recognized games.
 
-## Get started
+NIVO can also turn notes into documents, remember details for future chats, and run routines. Choose from seven themes, including OLED black. [Explore features and requirements](docs/FEATURES.md)
 
-1. **[Download NIVO.exe](https://github.com/Ziadtareks/NIVO/releases/latest/download/NIVO.exe)** and keep it in a permanent folder.
-2. Double-click to open it. No build tools or separate .NET installation needed.
-3. Open **Settings → AI & accounts** to connect your provider.
+## Privacy and controls
 
-Requires **Windows 10 version 2004 or newer, or Windows 11, 64-bit**. AI features use a supported installed provider runtime and your account. Provider access and quotas apply.
+- **Screen sharing.** Prompts and shared captures go to your selected provider. New profiles ask for confirmation before sharing an image. You can change this in **Settings → Desktop**.
+- **Incognito.** Private chats skip saved memories when asking the provider. Local history and account profiles are stored under <code>%LOCALAPPDATA%\NIVO.Local</code>. Provider retention and quotas depend on your account.
+- **Windows actions.** Review proposed commands before they run. Stopping a task leaves completed changes in place.
 
-**Start with Windows:** open **Settings → Desktop**, enable **Start NIVO with Windows**, and save. No Administrator access needed. If you move the EXE, turn the option off and save, then enable it again to update its location.
+<details>
+<summary>Startup and voice settings</summary>
 
-**Voice:** Talk uses the available connected account. Native voice is experimental and can be unavailable even when text and images work. Antigravity starts inside NIVO with no terminal window or manual keypress, after its model finishes loading. Press Talk again to stop or cancel connection. Native voice depends on account availability; Antigravity transcripts are not mirrored into NIVO chat. Its native session keeps separate provider history, so it is unavailable in Incognito.
+To launch NIVO at sign-in, enable **Settings → Desktop → Start NIVO with Windows** and save. If you move the EXE, switch the option off, save, then enable it again.
 
-## Your data, your choices
+**Talk** uses a connected account. Native voice is experimental and depends on provider access. Press **Talk** again to stop. Antigravity keeps its own voice history and is unavailable in Incognito. [Known limits and verification](docs/VERIFICATION.md)
 
-History and account profiles stay under `%LOCALAPPDATA%\NIVO.Local`. Prompts and captures go to your selected provider. Computer actions require plan review; stopping them does not undo completed changes.
-
-Live voice and physical desktop behavior are still being tested. [Features](docs/FEATURES.md) · [Known limits](docs/VERIFICATION.md) · [Third-party notices](docs/THIRD_PARTY.md)
+</details>
 
 ## Legal
 
