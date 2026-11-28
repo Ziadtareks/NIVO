@@ -12,7 +12,7 @@ Use the floating island to translate a selection, summarize copied text, or ask 
 <p align="center">Windows 10 (version 2004 or newer) and Windows 11 · Single EXE with .NET included<br />
 AI features require a supported provider runtime installed on your PC.</p>
 
-![NIVO in Screen mode answering an Arabic question about a Windows File in Use message](docs/images/assistant.png)
+![NIVO in Screen mode explaining how to rename a file after Windows shows a File in Use message](docs/images/assistant.png)
 
 *Example conversation in the NIVO interface. A user asks why Windows won’t rename an open file.*
 
