@@ -125,6 +125,7 @@ public partial class App : Application
     public void ApplyLanguage(string language, bool save = true)
     {
         if (Controller == null || Exiting) return;
+        if (save && Hub != null && !Hub.CanDiscardSettings()) return;
         Controller.Store.Data.Settings.Language = language;
         Loc.Apply(language);
         if (save) Controller.Store.Save();

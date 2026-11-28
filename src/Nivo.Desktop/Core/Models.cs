@@ -31,7 +31,7 @@ public sealed class Settings
     public bool Gaming { get; set; }
     public bool Focus { get; set; }
     public bool Hover { get; set; }
-    public bool ConfirmImageSharing { get; set; }
+    public bool ConfirmImageSharing { get; set; } = true;
     public bool ComputerAccessEnabled { get; set; }
     public bool VoiceEnabled { get; set; }
     public bool MatchSpokenLanguage { get; set; } = true;
@@ -65,6 +65,7 @@ public sealed class WorkItem
 }
 public sealed class ChatMessage
 {
+    internal bool CanRetry { get; set; }
     public string Role { get; set; } = "user";
     public string Text { get; set; } = "";
     public DateTime Created { get; set; } = DateTime.Now;

@@ -29,6 +29,9 @@ public sealed class Store
         File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(Data, new JsonSerializerOptions { WriteIndented = true }));
         File.Move(file + ".tmp", file, true); Changed?.Invoke();
     }
+    public IEnumerable<string> MemoriesForRequest() => Incognito ? Enumerable.Empty<string>() :
+        Data.Memories.Where(m => m.Tier != "Archive").TakeLast(30).Select(m => m.Text);
+
     public void AddMemory(string text)
     {
         if (Incognito) throw new InvalidOperationException("Memory is paused in Incognito.");

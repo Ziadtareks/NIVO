@@ -36,7 +36,8 @@ public sealed partial class MainWindow
         bool initializing = true;
         void MarkDirty()
         {
-            if (initializing) return;
+            if (initializing || !ReferenceEquals(page.Content, shell)) return;
+            settingsDirty = true;
             saveStatus.SetResourceReference(TextBlock.ForegroundProperty, "Warning");
             saveStatus.Text = Loc.T("Unsaved changes · click Save preferences to apply.", "تغييرات غير محفوظة · اضغط حفظ الإعدادات لتطبيقها.");
         }
@@ -740,6 +741,7 @@ public sealed partial class MainWindow
         shell.Children.Add(top);
 
         var revertBtn = Ui.Btn(Loc.T("Revert", "تراجع"), () => {
+            settingsDirty = false;
             Ui.ApplyTheme(s.Theme);
             Navigate("Settings", activeTabName);
         });
@@ -796,7 +798,7 @@ public sealed partial class MainWindow
             if (!string.IsNullOrWhiteSpace(ttsKey.Password)) { controller.Store.SetSecret("tts", ttsKey.Password); ttsKey.Clear(); }
             if (!string.IsNullOrWhiteSpace(sttKey.Password)) { controller.Store.SetSecret("stt", sttKey.Password); sttKey.Clear(); }
             if (!string.IsNullOrWhiteSpace(googleKey.Password)) { controller.Store.SetSecret("google", googleKey.Password.Trim()); googleKey.Clear(); }
-            controller.Store.Save(); controller.Ai.ClearCooldowns(); RefreshGoogleKeyStatus(); Ui.ApplyTheme(s.Theme); ((App)Application.Current).RefreshShell(); ((App)Application.Current).ConfigureHotkeys();
+            controller.Store.Save(); settingsDirty = false; controller.Ai.ClearCooldowns(); RefreshGoogleKeyStatus(); Ui.ApplyTheme(s.Theme); ((App)Application.Current).RefreshShell(); ((App)Application.Current).ConfigureHotkeys();
             if (langChanged) ((App)Application.Current).ApplyLanguage(nextLang, false);
             else
             {

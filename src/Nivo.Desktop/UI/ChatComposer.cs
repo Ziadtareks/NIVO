@@ -50,7 +50,7 @@ public sealed class ChatComposer : Border, IDisposable
         input.TextChanged += (_, _) => { c.Draft = input.Text; placeholder.Visibility = input.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; input.FlowDirection = input.Text.Length == 0 ? Loc.Flow : (IsArabic(input.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight); };
         input.PreviewKeyDown += async (_, e) =>
         {
-            if (e.Key == Key.Tab) { e.Handled = true; CycleMode(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1); }
+            if (e.Key == Key.Tab && Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && !c.Busy) { e.Handled = true; CycleMode(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1); }
             if (e.Key == Key.Enter && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) { e.Handled = true; await Send(); }
         };
         foreach (string action in CaptureActions.Names)
@@ -63,6 +63,8 @@ public sealed class ChatComposer : Border, IDisposable
                 if (act == "Fact-check") { c.Mode = "Web"; c.Notify(); }
                 SetDraft(CaptureActions.Prompt(act, c.Store.Data.Settings.Language)); await Send(allowPlanning: false);
             });
+            if (act is not ("Copy as image" or "Note" or "Task"))
+                b.ToolTip = Loc.T("Send this image to your selected AI provider", "إرسال الصورة لمزوّد الذكاء الاصطناعي المختار");
             b.Tag = act; b.Padding = new Thickness(10, 5, 10, 5); b.FontSize = 11; quick.Children.Add(b);
         }
         quick.Visibility = c.Capture == null ? Visibility.Collapsed : Visibility.Visible;
@@ -111,12 +113,12 @@ public sealed class ChatComposer : Border, IDisposable
     public void FocusInput() { if (input.Text != c.Draft) input.Text = c.Draft; input.Focus(); }
     private static string ModeTip(string mode) => mode switch
     {
-        "Screen" => Loc.T("Screen · ask about your display  ·  enter ask  ·  tab mode", "الشاشة · اسأل عن أي شيء ظاهر على شاشتك  ·  Enter للإرسال"),
+        "Screen" => Loc.T("Screen · ask about your display  ·  enter ask  ·  Ctrl+Tab mode", "الشاشة · اسأل عن أي شيء ظاهر على شاشتك  ·  Enter للإرسال"),
         "Agent" => Loc.T("Agent · plans reviewed tasks (docs, slides, video, reminders)  ·  enter plan", "الوكيل · ينشئ خطة مهام (مستندات، عروض، فيديو، تذكيرات) بموافقتك"),
         "Crop" => Loc.T("Crop · box a region for 9 quick actions  ·  enter ask", "قصّ · حدد منطقة من الشاشة لتسع أدوات سريعة"),
         "Web" => Loc.T("Web · read-only web search with source citations  ·  enter ask", "الويب · بحث مباشر على الإنترنت مع ذكر المصادر"),
         "Game" => Loc.T("Game · wiki answers (Minecraft, Terraria, Elden Ring)  ·  enter ask", "ألعاب · إجابات من ويكي الألعاب أثناء اللعب"),
-        _ => Loc.T("enter ask  ·  drop files  ·  tab switch mode  ·  esc close", "Enter للإرسال  ·  اسحب ملفات  ·  Tab لتبديل الوضع  ·  Esc إغلاق")
+        _ => Loc.T("enter ask  ·  drop files  ·  Ctrl+Tab switch mode  ·  esc close", "Enter للإرسال  ·  اسحب ملفات  ·  Ctrl+Tab لتبديل الوضع  ·  Esc إغلاق")
     };
     private void Refresh()
     {
@@ -145,6 +147,8 @@ public sealed class ChatComposer : Border, IDisposable
         tools.IsEnabled = !c.Busy; quick.IsEnabled = !c.Busy;
         send.Content = c.Busy ? Loc.T("Stop  ■", "إيقاف  ■") : Loc.T("Ask  ↗", "اسأل  ↗");
         hint.Text = c.Attachments.Count > 0 ? string.Join("  ·  ", c.Attachments.Select(Path.GetFileName)) : c.Capture != null ? (c.Store.Data.Settings.ConfirmImageSharing ? Loc.T("Capture ready · confirmation before sharing", "الصورة جاهزة · سيتم التأكيد قبل المشاركة") : Loc.T("Capture ready · send with your question", "الصورة جاهزة · أرسلها مع سؤالك")) : c.Store.Data.Settings.ComputerAccessEnabled && c.Mode == "General" ? Loc.T("Windows access on · commands are reviewed before execution", "الوصول لويندوز مفعّل · تُراجع الأوامر قبل تنفيذها") : ModeTip(c.Mode);
+        foreach (Button action in quick.Children)
+            if (action.Tag is "Note" or "Task") action.IsEnabled = !c.Store.Incognito;
         quick.Visibility = c.Capture == null ? Visibility.Collapsed : Visibility.Visible;
         thumbnail.Source = c.Capture;
         thumbnailFrame.Visibility = c.Capture == null ? Visibility.Collapsed : Visibility.Visible;

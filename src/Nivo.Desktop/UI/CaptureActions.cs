@@ -21,6 +21,7 @@ public static class CaptureActions
     }
     public static void SaveImage(Controller c, string kind, string title)
     {
+        if (c.Store.Incognito) throw new InvalidOperationException(Loc.T("Local workspace writes are paused in Incognito.", "حفظ العناصر محليًا متوقف في الوضع الخفي."));
         if (c.Capture == null || c.Busy) throw new InvalidOperationException("Select an image when no request is running.");
         if (kind is not ("Note" or "Task") || string.IsNullOrWhiteSpace(title)) throw new InvalidDataException("Enter a note or task title.");
         var file = FileService.OutputPath(c.Store, "selection-" + kind.ToLowerInvariant(), ".png"); DesktopService.SavePng(c.Capture, file);

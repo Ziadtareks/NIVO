@@ -71,7 +71,7 @@ public sealed class OpenCodeService(Store store)
         configured = (configured ?? "").Trim().Trim('"').Trim();
         if (!string.IsNullOrWhiteSpace(configured))
         {
-            if (!File.Exists(configured) || !configured.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Choose the actual opencode.exe, not a .cmd or .ps1 wrapper.");
+            if (!File.Exists(configured) || !configured.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException(Loc.T("Choose the actual opencode.exe, not a .cmd or .ps1 wrapper.", "اختَر ملف opencode.exe الموجود على جهازك من إعدادات الذكاء والحسابات."));
             return Path.GetFullPath(configured);
         }
         var candidates = new[] {
@@ -82,7 +82,7 @@ public sealed class OpenCodeService(Store store)
             .Select(p => p.Trim().Trim('"').Trim())
             .Where(p => p.Length > 0 && p.IndexOfAny(Path.GetInvalidPathChars()) < 0)
             .Select(p => Path.Combine(p, "opencode.exe")));
-        return candidates.FirstOrDefault(File.Exists) ?? throw new FileNotFoundException("OpenCode CLI was not found. Install OpenCode v2, or choose opencode.exe in Settings.");
+        return candidates.FirstOrDefault(File.Exists) ?? throw new FileNotFoundException(Loc.T("OpenCode CLI was not found. Install OpenCode v2, or choose opencode.exe in Settings.", "تعذّر العثور على OpenCode. ثبّته أو اختَر ملف opencode.exe من إعدادات الذكاء والحسابات."));
     }
     public async Task<string[]> ModelsAsync(CancellationToken ct, string? cliPathOverride = null, bool? useUserConfigOverride = null, bool? freeOnlyOverride = null)
     {

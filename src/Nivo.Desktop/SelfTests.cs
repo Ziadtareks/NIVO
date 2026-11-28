@@ -164,6 +164,43 @@ internal static class SelfTests
             Check(!controller.Busy && !controller.TaskActive && controller.Current.Messages.Last().Text == "LOCK_CAPTURE_OK", "A locked temporary image cannot leave the controller Busy or mask a successful answer");
         }
         Check(await FileService.CleanupRuntimeFileAsync(captureFile) && !File.Exists(captureFile), "Deferred temporary capture cleanup succeeds once its lock is released");
+        var retryStore = new Store(Path.Combine(root, "retry"));
+        var retry = new Controller(retryStore);
+        retryStore.Data.Settings.CliPath = Path.Combine(root, "missing.exe");
+        retry.Attachments.Add(dropFile);
+        retry.Capture = bitmap;
+        retry.Confirmation = (_, _) => true;
+        await retry.SendAsync("Explain this sample");
+        Check(retry.Current.Messages.Last().CanRetry && retry.Draft == "Explain this sample" && retry.Attachments.SequenceEqual([dropFile]) && retry.Capture == bitmap,
+            "A failed provider request preserves the question, file and image for retry");
+        retryStore.AddMemory("private fixture fact");
+        retry.ToggleIncognito();
+        Check(!retryStore.MemoriesForRequest().Any(), "Incognito excludes saved memories from provider context");
+        retry.Capture = bitmap;
+        bool blockedImageSave = false;
+        try { CaptureActions.SaveImage(retry, "Note", "private fixture image"); } catch (InvalidOperationException) { blockedImageSave = true; }
+        Check(blockedImageSave && !Directory.EnumerateFiles(retryStore.Output).Any() && retryStore.Data.Workspace.Count == 0, "Private image notes create neither a file nor a workspace record");
+        retry.ToggleIncognito();
+        Check(retryStore.MemoriesForRequest().Single() == "private fixture fact", "Normal chat retains explicit memories");
+
+        var settingsWindow = new MainWindow(retry) { Left = -16000, Top = -16000, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual };
+        settingsWindow.Show(); settingsWindow.UpdateLayout();
+        var chatInput = Descendants<TextBox>(settingsWindow).First(t => !t.IsReadOnly);
+        var tab = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(chatInput), 0, System.Windows.Input.Key.Tab) { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+        chatInput.RaiseEvent(tab);
+        Check(retry.Mode == "General" && !tab.Handled, "Tab remains available for normal keyboard navigation");
+        settingsWindow.Navigate("Settings"); settingsWindow.UpdateLayout();
+        var motion = Descendants<CheckBox>(settingsWindow).Single(b => Equals(b.Tag, "ReduceMotion"));
+        motion.IsChecked = true;
+        int discardPrompts = 0;
+        retry.Confirmation = (_, _) => { discardPrompts++; return false; };
+        settingsWindow.Navigate("Assistant");
+        Check(discardPrompts == 1 && motion.IsVisible && motion.IsChecked == true, "Declining discard keeps the current settings draft");
+        retry.Confirmation = (_, _) => true;
+        settingsWindow.Navigate("Assistant"); settingsWindow.UpdateLayout();
+        Check(!motion.IsVisible && !retryStore.Data.Settings.ReduceMotion, "Confirming discard leaves settings without saving the draft");
+        settingsWindow.Hide();
+
         string png = Path.Combine(root, "scan.png"); DesktopService.SavePng(bitmap, png);
         var scanBuilder = new UglyToad.PdfPig.Writer.PdfDocumentBuilder(); scanBuilder.AddPage(400, 300).AddPng(File.ReadAllBytes(png), new UglyToad.PdfPig.Core.PdfRectangle(20, 20, 380, 280));
         string scan = Path.Combine(root, "scan.pdf"); File.WriteAllBytes(scan, scanBuilder.Build());
@@ -450,7 +487,7 @@ internal static class SelfTests
         Motion.FollowWindows = false;
         Check(Motion.Enabled, "NIVO can animate independently without changing the Windows preference");
         Motion.Reduced = true;
-        Check(!store.Data.Settings.ConfirmImageSharing && !JsonSerializer.Deserialize<Settings>("{}")!.ConfirmImageSharing, "Fresh and existing configurations send images without an extra confirmation by default");
+        Check(store.Data.Settings.ConfirmImageSharing && JsonSerializer.Deserialize<Settings>("{}")!.ConfirmImageSharing && !JsonSerializer.Deserialize<Settings>("""{"ConfirmImageSharing":false}""")!.ConfirmImageSharing, "Image sharing defaults to confirmation and preserves explicit opt-outs");
         store.AddMemory("My lab is Thursday at 4."); var reread = new Store(store.Root); Check(reread.Data.Memories.Single().Text == "My lab is Thursday at 4.", "Memory persistence round-trip");
         store.SetSecret("tts", "test-value-never-a-real-key"); Check(store.GetSecret("tts") == "test-value-never-a-real-key", "Windows DPAPI key round-trip");
         Check(!Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(store.Root, "tts.secret"))).Contains("test-value"), "Key is not saved as plaintext");
@@ -609,7 +646,7 @@ internal static class SelfTests
                 if (tab == "Desktop")
                 {
                     Check(Descendants<ComboBox>(window).Any(combo => Equals(combo.Tag, "FocusProfile") && combo.IsVisible && combo.Items.Count == 4), $"{settingsLanguage} Desktop Settings exposes all four focus profiles");
-                    Check(Descendants<CheckBox>(window).Single(box => Equals(box.Tag, "ConfirmImageSharing")).IsChecked == false, $"{settingsLanguage} optional image confirmation starts switched off");
+                    Check(Descendants<CheckBox>(window).Single(box => Equals(box.Tag, "ConfirmImageSharing")).IsChecked == store.Data.Settings.ConfirmImageSharing, $"{settingsLanguage} image confirmation reflects the saved preference");
                 }
                 Capture(window, "settings-" + tab.Replace(" ", "-").ToLowerInvariant() + "-" + (settingsLanguage == "Arabic" ? "ar" : "en"));
                 if (tab == "OpenCode AI")
@@ -629,6 +666,7 @@ internal static class SelfTests
                         Check(saveStatus.Text == Loc.T("Unsaved changes · click Save preferences to apply.", "تغييرات غير محفوظة · اضغط حفظ الإعدادات لتطبيقها."), $"{settingsLanguage} Settings compares model edits against the latest saved value");
                     }
                     finally { store.Data.Settings.Model = savedModel; }
+                    Descendants<Button>(window).Single(b => Equals(b.Tag, "RevertPreferences")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
             }
         }
@@ -660,8 +698,8 @@ internal static class SelfTests
         streamedMessage.Text = "First chunk, then مرحبا"; controller.Notify();
         for (int i = 0; i < 20 && !Descendants<TextBox>(chat).Any(t => t.Text == streamedMessage.Text); i++) { await Task.Delay(50); window.UpdateLayout(); }
         Check(ReferenceEquals(originalText, Descendants<TextBox>(chat).Single(t => t.Text == streamedMessage.Text)) && chat.MessageVisualCount == 1 && originalText.FlowDirection == FlowDirection.RightToLeft, "Streaming retains the same selectable message visual and updates Arabic direction");
-        var composer = Descendants<ChatComposer>(chat).Single(); controller.Mode = "Game"; composer.CycleMode(); Check(controller.Mode == "General", "Tab mode cycling wraps from the last mode to General");
-        composer.CycleMode(-1); Check(controller.Mode == "Game", "Shift+Tab cycles modes in reverse"); controller.Mode = "General";
+        var composer = Descendants<ChatComposer>(chat).Single(); controller.Mode = "Game"; composer.CycleMode(); Check(controller.Mode == "General", "Ctrl+Tab mode cycling wraps from the last mode to General");
+        composer.CycleMode(-1); Check(controller.Mode == "Game", "Ctrl+Shift+Tab cycles modes in reverse"); controller.Mode = "General";
         var attachment = Path.Combine(root, "drop.txt"); File.WriteAllText(attachment, "attached"); composer.AddFiles([attachment, attachment]); Check(controller.Attachments.Count == 1, "File drop deduplicates attachments");
         bool directoryRejected = false; try { composer.AddFiles([root]); } catch (InvalidOperationException) { directoryRejected = true; } Check(directoryRejected, "File drop rejects directories"); controller.Attachments.Clear();
         var imagePath = Path.Combine(root, "image-attachment.png"); DesktopService.SavePng(BitmapSource.Create(40, 20, 96, 96, PixelFormats.Bgra32, null, new byte[40 * 20 * 4], 40 * 4), imagePath);
@@ -744,6 +782,7 @@ internal static class SelfTests
         {
             store.Data.Settings.CliPath = fixture;
             controller.NewChat(); controller.Mode = "Screen"; controller.Capture = FileService.LoadImage(imagePath);
+            store.Data.Settings.ConfirmImageSharing = false; // Exercise the explicit opt-out.
             var beforeImageSend = Directory.GetFiles(store.Runtime, "*.png");
             await controller.SendAsync("FIXTURE_AUTO_IMAGE");
             Check(controller.Current.Messages.Last().Text == "AUTO_IMAGE_OK" && controller.Capture == null && !controller.Busy, "An image question sends directly through the configured vision model without a confirmation dialog");

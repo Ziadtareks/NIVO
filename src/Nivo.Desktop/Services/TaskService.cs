@@ -138,7 +138,7 @@ public sealed class TaskService(Store store, OpenCodeService ai)
             """;
         if (web) system += "\nFor this request, the read-only websearch tool is available. Use actual results for current-information answers, cite verified URLs in answer, and report search unavailability honestly. This does not grant shell tools to the model; reviewed PowerShell actions still use the application's JSON plan.";
         if (requestMode == "Game") system += "\nFor game information, use the relevant official/community wiki (for example minecraft.wiki or terraria.wiki.gg) when appropriate. Ask which game if unclear; do not confuse a game question with a Windows action request.";
-        var text = await ai.AskAsync(JsonSerializer.Serialize(new { request, userSuppliedContext = context, rememberedFacts = store.Data.Memories.Where(m => m.Tier != "Archive").TakeLast(30).Select(m => m.Text), recentConversation = recentConversation?.Select(m => new { m.Role, m.Text }), localTime = DateTimeOffset.Now }), system, image != null, image, null, ct, web: web);
+        var text = await ai.AskAsync(JsonSerializer.Serialize(new { request, userSuppliedContext = context, rememberedFacts = store.MemoriesForRequest(), recentConversation = recentConversation?.Select(m => new { m.Role, m.Text }), localTime = DateTimeOffset.Now }), system, image != null, image, null, ct, web: web);
         onResponse?.Invoke(text);
         var plan = ParsePlan(text);
         if (plan.Steps.Any(s => s.Action == "powershell") && !store.Data.Settings.ComputerAccessEnabled) throw new InvalidDataException("The model requested computer access while it is disabled.");

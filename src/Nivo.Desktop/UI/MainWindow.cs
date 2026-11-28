@@ -34,9 +34,14 @@ public sealed partial class MainWindow : Window
         Navigate("Assistant");
     }
 
+    private bool settingsDirty;
+    internal bool CanDiscardSettings() => !settingsDirty || controller.Confirmation(Loc.T(
+        "Discard unsaved preference changes?", "هل تريد تجاهل تعديلات الإعدادات غير المحفوظة؟"), Loc.T("Unsaved preferences", "إعدادات غير محفوظة"));
+
     public void RebuildChrome()
     {
         Title = Loc.T("NIVO Local · Your desktop, understood", "نيڤو المحلي · جهازك يفهمك");
+        settingsDirty = false;
         BuildChrome();
         OnChanged();
         Navigate(currentPage);
@@ -122,7 +127,9 @@ public sealed partial class MainWindow : Window
         string baseStatus = controller.Status == "Ready when you are" ? Loc.T("Ready when you are", "جاهز عندما تكون مستعدًا") : controller.Status;
         status.Text = (controller.Store.Incognito ? Loc.T("Incognito  ·  ", "خفي  ·  ") : "●  ") + baseStatus;
         if (controller.IsQuiet) status.Text += Loc.T("  ·  Quiet mode", "  ·  وضع هادئ");
-        modelPill.Content = "⚡ " + ShortModel(controller.Store.Data.Settings.Model);
+        modelPill.Content = controller.Current.Messages.LastOrDefault()?.CanRetry == true
+            ? Loc.T("Open AI & accounts", "افتح إعدادات الذكاء والحسابات")
+            : "⚡ " + ShortModel(controller.Store.Data.Settings.Model);
         modelPill.ToolTip = Loc.T("Active OpenCode model: ", "الموديل النشط: ") + controller.Store.Data.Settings.Model + (string.IsNullOrWhiteSpace(controller.Store.Data.Settings.FallbackModel) ? "" : "\nFallback: " + controller.Store.Data.Settings.FallbackModel);
         incognitoBtn.Content = controller.Store.Incognito ? Loc.T("Incognito ON", "الخفي مفعّل") : Loc.T("Incognito", "خفي");
         incognitoBtn.SetResourceReference(Control.BackgroundProperty, controller.Store.Incognito ? "Selected" : "Panel");
@@ -130,6 +137,8 @@ public sealed partial class MainWindow : Window
     private void StoreChanged() { if (currentPage is "Workspace" or "Memory" or "Your Usual" or "Task history" && !controller.Busy) Navigate(currentPage); }
     public void Navigate(string name, string? subTab = null)
     {
+        if (!CanDiscardSettings()) return;
+        settingsDirty = false;
         if (currentPage == "Settings") Ui.ApplyTheme(controller.Store.Data.Settings.Theme);
         chat?.Dispose(); chat = null; currentPage = name;
         foreach (var pair in navigation) { if (pair.Key == name) pair.Value.SetResourceReference(Control.BackgroundProperty, "Selected"); else pair.Value.Background = Brushes.Transparent; }

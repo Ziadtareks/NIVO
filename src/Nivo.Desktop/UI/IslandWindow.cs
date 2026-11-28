@@ -734,7 +734,11 @@ public sealed class IslandWindow : Window, Motion.IRenderParticipant
             await request;
             if (!ReferenceEquals(chat, c.Current)) return;
             if (c.Current.Messages.Count == before) { inlineInput.Text = q; inlineReply.Text = ""; inlineReplyBox.Visibility = Visibility.Collapsed; replyPoll.Stop(); AnimateSize(true); }
-            else SyncInlineReply();
+            else
+            {
+                if (inlineInput.Text.Length == 0 && c.Current.Messages.LastOrDefault()?.CanRetry == true) inlineInput.Text = q;
+                SyncInlineReply();
+            }
         }
         catch (Exception ex) { if (!ReferenceEquals(chat, c.Current)) return; inlineInput.Text = q; inlineReply.Text = ex.Message; inlineReplyBox.Visibility = Visibility.Visible; replyPoll.Stop(); AnimateSize(true); }
     }
@@ -812,7 +816,7 @@ public sealed class IslandWindow : Window, Motion.IRenderParticipant
         int before = c.Current.Messages.Count;
         try
         {
-            var request = c.SendAsync(promptCmd + " the supplied user-provided content.", allowPlanning: false, referenceData: clipText);
+            var request = c.SendAsync(promptCmd + " the supplied user-provided content.", allowPlanning: false, referenceData: clipText, restoreFailedInput: false);
             var response = c.Current.Messages.Skip(before).LastOrDefault(m => m.Role == "assistant");
             clipboardReply = response;
             if (c.Busy) replyPoll.Start();
